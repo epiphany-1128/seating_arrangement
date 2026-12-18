@@ -265,6 +265,54 @@ dialog.roster { width: min(760px, 94vw); }
 }
 
 .import-msg { margin: 0 0 6px; font-size: 14px; font-weight: 700; }
+
+/* 저장 안내 */
+.step {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: #1E3A8A;
+  color: #FFFFFF;
+  font-size: 13px;
+}
+
+.saved-banner {
+  position: sticky;
+  top: -18px; /* 대화상자 안쪽 여백만큼 올려 위쪽 틈 없이 붙임 */
+  z-index: 2;
+  box-shadow: 0 -18px 0 #FFFFFF; /* 띠 위로 지나가는 글자를 가림 */
+  margin: 8px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #ECFDF5;
+  border: 1px solid #6EE7B7;
+  color: #065F46;
+  font-weight: 700;
+}
+
+.saved-banner[hidden] { display: none; }
+.saved-banner.flash { animation: saved-flash 0.6s ease-out; }
+
+@keyframes saved-flash {
+  from { background: #A7F3D0; }
+  to { background: #ECFDF5; }
+}
+
+.unsaved-note {
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #FFFBEB;
+  color: #92400E;
+  font-size: 13px;
+}
+
+.save-btn { font-size: 15px; padding: 8px 16px; }
+
+.roster-table tr.just-saved td { background: #ECFDF5; transition: background 1.5s; }
 .import-msg.warn { color: #B45309; }
 
 .import-list {

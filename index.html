@@ -147,32 +147,36 @@
   <dialog id="rosterDialog" class="roster">
     <div class="dialog-head">
       <h2 id="rosterTitle">학생 명단</h2>
-      <button type="button" id="rosterClose">닫기</button>
+      <button type="button" id="rosterClose">완료</button>
     </div>
 
+    <p id="rosterSaved" class="saved-banner" role="status" hidden></p>
+
     <section class="roster-import">
-      <h3>한꺼번에 입력</h3>
+      <h3><span class="step">1</span> 명단 넣기</h3>
       <p class="hint">한 줄에 한 명씩 <b>번호 이름</b> 또는 <b>이름</b>만 넣으세요. 닉네임은 이름 뒤에 쓰면 됩니다. 나이스·엑셀에서 복사해 그대로 붙여넣어도 됩니다.</p>
       <textarea id="pasteBox" rows="6" placeholder="1 김하늘&#10;2 이서준 축구왕&#10;3 박지우"></textarea>
       <div class="row-buttons">
-        <button type="button" id="readPaste" class="primary">붙여넣은 명단 읽기</button>
+        <button type="button" id="readPaste" class="primary">명단 확인하기</button>
         <label class="file-btn">엑셀·CSV 파일 올리기
           <input type="file" id="rosterFile" accept=".xlsx,.csv,.xls">
         </label>
       </div>
       <div id="importPreview" class="import-preview" hidden>
         <p id="importMsg" class="import-msg"></p>
+        <p id="importUnsaved" class="unsaved-note">⚠️ 아직 저장되지 않았습니다. 이름이 맞으면 아래 <b>저장</b> 버튼을 눌러 주세요.</p>
         <ol id="importList" class="import-list"></ol>
         <div class="row-buttons">
-          <button type="button" id="importReplace" class="primary">이 명단으로 정하기</button>
-          <button type="button" id="importAppend">지금 명단 뒤에 추가</button>
+          <button type="button" id="importReplace" class="primary save-btn">💾 이 명단 저장하기</button>
+          <button type="button" id="importAppend">💾 지금 명단 뒤에 추가해 저장</button>
           <button type="button" id="importCancel">취소</button>
         </div>
       </div>
     </section>
 
     <section>
-      <h3>지금 명단 <span id="rosterCount" class="count"></span></h3>
+      <h3><span class="step">2</span> 저장된 명단 <span id="rosterCount" class="count"></span></h3>
+      <p class="hint">이 컴퓨터의 브라우저에 저장된 명단입니다. 표에서 고치면 바로 저장됩니다.</p>
       <div class="table-wrap">
         <table class="roster-table">
           <thead><tr><th>번호</th><th>이름</th><th>닉네임</th><th>보석</th><th></th></tr></thead>
@@ -184,7 +188,7 @@
         <input id="newNumber" class="num" type="number" min="1" max="999" aria-label="새 학생 번호">
         <input id="newName" type="text" maxlength="20" placeholder="이름" aria-label="새 학생 이름">
         <input id="newNickname" type="text" maxlength="20" placeholder="닉네임 (선택)" aria-label="새 학생 닉네임">
-        <button type="submit">+ 추가</button>
+        <button type="submit">+ 추가해 저장</button>
       </form>
       <p id="rosterNote" class="hint warn-text"></p>
     </section>

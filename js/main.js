@@ -3,7 +3,7 @@ import {
   LIMITS, activeClass, columnRows, createClass, createState, enabledSeats, fitLayout, fixDuplicateIds,
   normalizeLayout, randomAssignment, randomInt, setAllRows, setColumnRows, setColumns, studentLabel,
 } from './model.js';
-import { loadState, saveState } from './storage.js';
+import { loadState, saveNow, saveState } from './storage.js';
 import { GEMS, ensureGems } from './gems.js';
 import { renderBoard, gemSvg } from './board.js';
 import { exportPng } from './export.js';
@@ -52,7 +52,7 @@ function syncControls() {
   sel.value = c.id;
   $('deleteClass').disabled = state.classes.length <= 1;
 
-  $('studentSummary').textContent = c.students.length ? `학생 ${c.students.length}명` : '아직 명단이 없습니다';
+  $('studentSummary').textContent = c.students.length ? `학생 ${c.students.length}명 · ✔ 저장됨` : '아직 명단이 없습니다';
   $('columns').value = String(c.layout.columns);
   $('firstColumnSide').value = c.layout.firstColumnSide;
   $('emptyAt').value = c.layout.emptyAt ?? 'back';
@@ -296,10 +296,12 @@ $('openRules').addEventListener('click', () => rules.open());
 
 const roster = setupRoster({
   getClass: cls,
+  // 명단은 바로 저장 (저장됐다고 알려 주므로 미루지 않음). 저장 성공 여부를 돌려줌
   onChange: () => {
-    saveState(state);
+    const ok = saveNow(state);
     notice = '';
     render();
+    return ok;
   },
 });
 $('openRoster').addEventListener('click', () => roster.open());

@@ -20,9 +20,36 @@ export function setupRoster({ getClass, onChange }) {
 
   function open() {
     clearPreview();
+    banner('');
     renderTable();
     dialog.showModal();
     if (!getClass().students.length) $('pasteBox').focus();
+  }
+
+  // ── 저장 안내 ─────────────────────────────────────────────
+
+  // 저장하고 결과를 위쪽 초록 띠로 보여 줌. ids: 방금 저장된 학생 줄을 잠깐 표시
+  function save(text, ids = [], { redraw = true } = {}) {
+    const ok = onChange() !== false;
+    if (redraw) renderTable(); // 표 칸을 고칠 때는 다시 그리지 않음 (Tab으로 다음 칸 이동이 끊기지 않게)
+    banner(ok ? `✔ ${text}` : '⚠️ 저장하지 못했습니다. 브라우저 저장 공간이 가득 찼거나 막혀 있습니다.', !ok);
+    for (const id of ids) {
+      const tr = $('rosterBody').querySelector(`tr[data-id="${id}"]`);
+      if (!tr) continue;
+      tr.classList.add('just-saved');
+      setTimeout(() => tr.classList.remove('just-saved'), 1500);
+    }
+    return ok;
+  }
+
+  function banner(text, warn = false) {
+    const el = $('rosterSaved');
+    el.hidden = !text;
+    el.textContent = text;
+    el.style.cssText = warn ? 'background:#FEF2F2;border-color:#FCA5A5;color:#991B1B' : '';
+    el.classList.remove('flash');
+    void el.offsetWidth;
+    if (text) el.classList.add('flash');
   }
 
   // ── 한꺼번에 입력 ─────────────────────────────────────────
@@ -45,6 +72,7 @@ export function setupRoster({ getClass, onChange }) {
       msg.className = 'import-msg warn';
       $('importReplace').hidden = true;
       $('importAppend').hidden = true;
+      $('importUnsaved').hidden = true;
       return;
     }
     pending = result.students;
@@ -53,6 +81,7 @@ export function setupRoster({ getClass, onChange }) {
     if (result.students.length > LIMITS.students) text += ` 한 반 ${LIMITS.students}명을 넘으면 보석이 겹칠 수 있습니다.`;
     msg.textContent = text;
     msg.className = 'import-msg';
+    $('importUnsaved').hidden = false;
     for (const s of result.students) {
       const li = document.createElement('li');
       li.textContent = `${s.number} ${s.name}${s.nickname ? ` (${s.nickname})` : ''}`;
@@ -60,7 +89,7 @@ export function setupRoster({ getClass, onChange }) {
     }
     const hasRoster = getClass().students.length > 0;
     $('importReplace').hidden = false;
-    $('importReplace').textContent = hasRoster ? '지금 명단을 이 명단으로 바꾸기' : '이 명단으로 정하기';
+    $('importReplace').textContent = hasRoster ? '💾 지금 명단을 이 명단으로 바꿔 저장' : `💾 이 명단 저장하기 (${result.students.length}명)`;
     $('importAppend').hidden = !hasRoster;
   }
 
@@ -91,6 +120,7 @@ export function setupRoster({ getClass, onChange }) {
       $('importList').replaceChildren();
       $('importReplace').hidden = true;
       $('importAppend').hidden = true;
+      $('importUnsaved').hidden = true;
       $('importMsg').textContent = err.message || '파일을 읽지 못했습니다.';
       $('importMsg').className = 'import-msg warn';
     }
@@ -107,8 +137,8 @@ export function setupRoster({ getClass, onChange }) {
     c.current = { assignment: randomAssignment(c.students, c.layout) };
     $('pasteBox').value = '';
     clearPreview();
-    renderTable();
-    onChange();
+    save(`학생 ${c.students.length}명을 저장했습니다. 아래 [2 저장된 명단]에서 이름을 확인하세요.`);
+    $('rosterCount').scrollIntoView({ block: 'start', behavior: 'smooth' });
   });
 
   $('importAppend').addEventListener('click', () => {
@@ -121,8 +151,7 @@ export function setupRoster({ getClass, onChange }) {
     seatUnseated(c);
     $('pasteBox').value = '';
     clearPreview();
-    renderTable();
-    onChange();
+    save(`${added.length}명을 추가해 저장했습니다 (모두 ${c.students.length}명).`, added.map((s) => s.id));
   });
 
   $('importCancel').addEventListener('click', clearPreview);
@@ -172,7 +201,8 @@ export function setupRoster({ getClass, onChange }) {
       if (!(n >= 1)) { input.value = s.number; return; }
       s.number = n;
     }
-    onChange();
+    const what = { name: '이름을', nickname: '닉네임을', number: '번호를' }[input.dataset.field];
+    save(`${s.number}번 ${s.name} 학생의 ${what} 저장했습니다.`, [s.id], { redraw: false });
   });
 
   $('rosterBody').addEventListener('click', (e) => {
@@ -184,8 +214,7 @@ export function setupRoster({ getClass, onChange }) {
       const c = getClass();
       c.students = c.students.filter((x) => x.id !== s.id);
       pruneMissingStudents(c);
-      renderTable();
-      onChange();
+      save(`${s.number}번 ${s.name} 학생을 명단에서 빼고 저장했습니다 (모두 ${c.students.length}명).`);
     } else if (btn.dataset.action === 'gem') {
       openGemPicker(s);
     }
@@ -197,14 +226,14 @@ export function setupRoster({ getClass, onChange }) {
     if (!name) { $('newName').focus(); return; }
     const c = getClass();
     const number = parseInt($('newNumber').value, 10) || Math.max(0, ...c.students.map((s) => s.number)) + 1;
-    c.students.push(createStudent(number, name, $('newNickname').value.trim()));
+    const added = createStudent(number, name, $('newNickname').value.trim());
+    c.students.push(added);
     ensureGems(c.students);
     const grew = growToFit(c.layout, c.students.length);
     const left = seatUnseated(c);
     $('newName').value = '';
     $('newNickname').value = '';
-    renderTable();
-    onChange();
+    save(`${number}번 ${name} 학생을 추가해 저장했습니다 (모두 ${c.students.length}명).`, [added.id]);
     $('rosterNote').textContent = left
       ? `${name} 학생이 앉을 자리가 없습니다. 창을 닫고 분단 수를 늘리거나 비워 둔 자리를 되살려 주세요.`
       : grew ? '자리가 모자라 자리를 늘렸습니다. 교실 구조에서 바꿀 수 있습니다.' : '';
@@ -247,12 +276,30 @@ export function setupRoster({ getClass, onChange }) {
     if (other) other.gemId = pickFor.gemId;
     pickFor.gemId = gem;
     picker.close();
-    renderTable();
-    onChange();
+    save(`${pickFor.name} 학생의 보석을 바꿔 저장했습니다.`, [pickFor.id]);
   });
   $('gemPickerClose').addEventListener('click', () => picker.close());
 
-  $('rosterClose').addEventListener('click', () => dialog.close());
+  // 저장하지 않은 내용이 있으면 닫기 전에 물어봄 (완료 버튼, Esc 모두)
+  function unsavedWork() {
+    if (pending) return `확인한 명단(${pending.length}명)을 아직 저장하지 않았습니다.`;
+    if ($('pasteBox').value.trim()) return '붙여넣은 명단을 아직 확인·저장하지 않았습니다.';
+    if ($('newName').value.trim()) return `"${$('newName').value.trim()}" 학생을 아직 추가하지 않았습니다.`;
+    return '';
+  }
+  function tryClose() {
+    const left = unsavedWork();
+    if (left && !confirm(`${left}\n저장하지 않고 닫을까요?`)) return;
+    $('pasteBox').value = '';
+    $('newName').value = '';
+    clearPreview();
+    dialog.close();
+  }
+  $('rosterClose').addEventListener('click', tryClose);
+  dialog.addEventListener('cancel', (e) => {
+    e.preventDefault();
+    tryClose();
+  });
 
   return { open };
 }
