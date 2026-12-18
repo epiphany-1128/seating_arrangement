@@ -12,6 +12,7 @@ import { setupRules } from './rules-ui.js';
 import { solve, check, violations } from './solver.js';
 import { setupDrag } from './drag.js';
 import { setupClassroom } from './classroom.js';
+import { classroomScene, chalk } from './scene.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -144,15 +145,24 @@ function render() {
   $('rulesSummary').textContent = rulesSummary(c);
   $('undo').disabled = !undoStack.some((u) => u.classId === c.id);
   $('board').classList.toggle('editing', editing);
+  renderTray(c);
+  // 명단이 없으면 배치도 대신 교실 그림 첫 화면 (그림이나 버튼을 누르면 명단 입력)
+  if (!c.students.length && !editing) {
+    $('board').innerHTML = `
+      <div class="welcome">
+        <svg class="welcome-scene" viewBox="0 0 1200 630" role="button" tabindex="0" aria-label="학생 명단 입력하기" data-open-roster>
+          ${classroomScene({
+            p: 'w',
+            board: chalk('교실 자리 뽑기', 170, 108, '#F7FBF6', 'letter-spacing="6"')
+              + chalk('학생들 이름을 입력하세요', 285, 58, '#FDE68A'),
+          })}
+        </svg>
+        <button type="button" class="primary welcome-btn" data-open-roster>✏️ 학생 이름 입력하기</button>
+      </div>`;
+    return;
+  }
   const warnings = editing ? null : violations(c);
   renderBoard($('board'), c, { mode: editing ? 'edit' : 'prep', prefix: 'b', warnings });
-  renderTray(c);
-  if (!c.students.length && !editing) {
-    const hint = document.createElement('div');
-    hint.className = 'board-empty';
-    hint.innerHTML = '<p>학생 명단을 먼저 입력해 주세요.</p><button type="button" class="primary" data-open-roster>명단 입력하기</button>';
-    $('board').append(hint);
-  }
 }
 
 // ── 배치하기: 자동 배치, 점검, 직접 배치, 되돌리기, 확정 ─────────
@@ -307,6 +317,13 @@ const roster = setupRoster({
 $('openRoster').addEventListener('click', () => roster.open());
 $('board').addEventListener('click', (e) => {
   if (e.target.closest('[data-open-roster]')) roster.open();
+});
+// 첫 화면 그림에 키보드로 가서 Enter/Space를 눌러도 명단 입력이 열림
+$('board').addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('svg.welcome-scene')) {
+    e.preventDefault();
+    roster.open();
+  }
 });
 
 function changed({ reshuffle = false } = {}) {
