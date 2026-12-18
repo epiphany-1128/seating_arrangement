@@ -9,7 +9,7 @@ import { renderBoard, gemSvg } from './board.js';
 import { exportPng } from './export.js';
 import { setupRoster } from './roster-ui.js';
 import { setupRules } from './rules-ui.js';
-import { solve, check, violations } from './solver.js';
+import { solve, check } from './solver.js';
 import { setupDrag } from './drag.js';
 import { setupClassroom } from './classroom.js';
 import { classroomScene, chalk } from './scene.js';
@@ -36,8 +36,6 @@ saveState(state);
 const cls = () => activeClass(state);
 
 let editing = false; // 자리 비우기 편집 중인지
-// 배치도(학생 이름)를 펼쳐 보는 중인지. 기본은 교실 그림으로 가림. 새로 열면 다시 가려짐
-let boardShown = false;
 let notice = '';      // 잠깐 보여 줄 안내
 
 function fillSelect(sel, from, to) {
@@ -148,20 +146,20 @@ function render() {
   $('undo').disabled = !undoStack.some((u) => u.classId === c.id);
   $('board').classList.toggle('editing', editing);
   renderTray(c);
-  // 학생이 있어도 기본은 교실 그림으로 배치도를 가림 (전자칠판에 띄워도 이름이 보이지 않게)
-  if (c.students.length && !editing && !boardShown) {
-    $('tray').hidden = true;
-    $('board').classList.remove('placing');
+  // 준비 화면에는 학생 이름을 절대 보여 주지 않음: 배치도 대신 교실 그림, 자리 없는 학생 줄도 숨김
+  // (자리 배치 결과는 🎲 교실 자리 뽑기 화면에서만 보임)
+  $('tray').hidden = true;
+  $('board').classList.remove('placing');
+  if (c.students.length && !editing) {
     $('board').innerHTML = `
       <div class="welcome">
-        <svg class="welcome-scene" viewBox="0 0 1200 630" role="button" tabindex="0" aria-label="배치도 보기" data-show-board>
+        <svg class="welcome-scene" viewBox="0 0 1200 630" role="img" aria-label="교실 자리 뽑기">
           ${classroomScene({
             p: 'w',
             board: chalk('교실 자리 뽑기', 200, 108, '#F7FBF6', 'letter-spacing="6"')
               + chalk('누구랑 짝이 될까?', 290, 50, '#FDE68A'),
           })}
         </svg>
-        <button type="button" class="welcome-btn ghost-btn" data-show-board>👀 배치도 보기 <small>(학생 이름이 보여요)</small></button>
       </div>`;
     return;
   }
@@ -180,23 +178,9 @@ function render() {
       </div>`;
     return;
   }
-  const warnings = editing ? null : violations(c);
-  renderBoard($('board'), c, { mode: editing ? 'edit' : 'prep', prefix: 'b', warnings });
-  if (c.students.length && !editing) {
-    const hide = document.createElement('button');
-    hide.type = 'button';
-    hide.className = 'hide-board';
-    hide.dataset.hideBoard = '';
-    hide.textContent = '🙈 숨기기';
-    $('board').append(hide);
-  }
-}
-
-// 배치도를 펼치거나 가림
-function setBoardShown(v) {
-  if (boardShown === v) return;
-  boardShown = v;
-  render();
+  // 자리 비우기: 앉은 학생 없이 빈 자리만 그림 (이름이 보이지 않게)
+  const view = editing ? { ...c, current: { ...c.current, assignment: {} } } : c;
+  renderBoard($('board'), view, { mode: editing ? 'edit' : 'prep', prefix: 'b', warnings: null });
 }
 
 // ── 배치하기: 자동 배치, 점검, 직접 배치, 되돌리기, 확정 ─────────
@@ -254,7 +238,7 @@ function rearrangeAfterLayout() {
   else showResult('', []);
 }
 
-$('autoArrange').addEventListener('click', () => { boardShown = true; autoArrange(); });
+$('autoArrange').addEventListener('click', () => autoArrange());
 $('checkRules').addEventListener('click', () => {
   const r = check(cls());
   showResult(r.ok ? 'ok' : 'fail', r.ok
@@ -264,18 +248,16 @@ $('checkRules').addEventListener('click', () => {
 $('clearArrange').addEventListener('click', () => {
   const c = cls();
   if (!c.students.length) return;
-  boardShown = true;
   pushUndo();
   c.current = { assignment: {}, base: c.history.length };
   saveState(state);
   showResult('ok', ['모든 학생을 자리에서 뺐습니다. 아래 "자리 없는 학생"에서 끌어다 자리에 놓으세요.']);
   render();
 });
-$('undo').addEventListener('click', () => { boardShown = true; undo(); });
+$('undo').addEventListener('click', undo);
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && $('stage').hidden && $('cover').hidden && !e.target.closest('input, textarea, select') && !document.querySelector('dialog[open]')) {
     e.preventDefault();
-    boardShown = true;
     undo();
   }
 });
@@ -353,15 +335,12 @@ const roster = setupRoster({
 $('openRoster').addEventListener('click', () => roster.open());
 $('board').addEventListener('click', (e) => {
   if (e.target.closest('[data-open-roster]')) roster.open();
-  if (e.target.closest('[data-show-board]')) setBoardShown(true);
-  if (e.target.closest('[data-hide-board]')) setBoardShown(false);
 });
 // 첫 화면 그림에 키보드로 가서 Enter/Space를 눌러도 명단 입력이 열림
 $('board').addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('svg.welcome-scene')) {
     e.preventDefault();
-    if (e.target.matches('[data-show-board]')) setBoardShown(true);
-    else roster.open();
+    roster.open();
   }
 });
 
@@ -496,7 +475,6 @@ function toggleSeat(id) {
 
 $('editSeats').addEventListener('click', () => {
   editing = !editing;
-  boardShown = true;
   notice = '';
   render();
 });

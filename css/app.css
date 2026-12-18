@@ -244,7 +244,8 @@ button.active {
   transition: transform 0.15s ease;
 }
 
-.welcome-scene:hover { transform: translateY(-2px); }
+.welcome-scene[data-open-roster]:hover { transform: translateY(-2px); }
+.welcome-scene[role='img'] { cursor: default; max-height: 100%; }
 .welcome-scene:focus-visible { outline: 4px solid #2563EB; outline-offset: 4px; }
 
 .welcome-btn {
@@ -252,25 +253,6 @@ button.active {
   font-size: 24px;
   padding: 12px 32px;
   border-radius: 999px;
-}
-
-.ghost-btn {
-  background: #FFFFFF;
-  color: #1E3A8A;
-  border: 2px solid #1E3A8A;
-}
-.ghost-btn small { font-size: 16px; color: #64748B; }
-
-/* 배치도 오른쪽 위: 다시 교실 그림으로 가리기 */
-.hide-board {
-  position: absolute;
-  top: 14px;
-  right: 14px;
-  z-index: 2;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.95);
-  font-size: 15px;
 }
 
 /* ── 시작 화면: 앱을 열면 맨 먼저, 모든 것을 가림 ── */
