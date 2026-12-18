@@ -238,7 +238,7 @@ $('clearArrange').addEventListener('click', () => {
 });
 $('undo').addEventListener('click', undo);
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && $('stage').hidden && !e.target.closest('input, textarea, select') && !document.querySelector('dialog[open]')) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && $('stage').hidden && $('cover').hidden && !e.target.closest('input, textarea, select') && !document.querySelector('dialog[open]')) {
     e.preventDefault();
     undo();
   }
@@ -527,3 +527,22 @@ $('classroomPreview').addEventListener('click', () => {
 // 글꼴이 늦게 로드되면 이름 칸 맞춤을 다시 계산
 document.fonts?.ready.then(render);
 render();
+
+// ── 시작 화면: 열 때마다 교실 그림 먼저. 닫기 전까지 뒤쪽 화면은 누를 수도, Tab으로 갈 수도 없음 ──
+const behindCover = [...document.body.children].filter((el) => el.id !== 'cover' && el.tagName !== 'SCRIPT');
+behindCover.forEach((el) => { el.inert = true; });
+$('coverScene').innerHTML = classroomScene({
+  p: 'cv',
+  board: chalk('교실 자리 뽑기', 170, 108, '#F7FBF6', 'letter-spacing="6"')
+    + chalk('학생들 이름을 입력하세요', 285, 58, '#FDE68A'),
+});
+function closeCover() {
+  if ($('cover').hidden) return;
+  $('cover').hidden = true;
+  behindCover.forEach((el) => { el.inert = false; });
+  // 명단이 비어 있으면 바로 이름 입력으로
+  if (!cls().students.length) roster.open();
+}
+$('coverStart').addEventListener('click', closeCover);
+$('coverScene').addEventListener('click', closeCover);
+$('coverStart').focus();
