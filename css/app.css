@@ -254,6 +254,25 @@ button.active {
   border-radius: 999px;
 }
 
+.ghost-btn {
+  background: #FFFFFF;
+  color: #1E3A8A;
+  border: 2px solid #1E3A8A;
+}
+.ghost-btn small { font-size: 16px; color: #64748B; }
+
+/* 배치도 오른쪽 위: 다시 교실 그림으로 가리기 */
+.hide-board {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.95);
+  font-size: 15px;
+}
+
 /* ── 시작 화면: 앱을 열면 맨 먼저, 모든 것을 가림 ── */
 .cover {
   position: fixed;
