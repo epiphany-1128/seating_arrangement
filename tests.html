@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>배치 엔진 테스트</title>
+  <style>
+    body { font-family: 'Malgun Gothic', sans-serif; margin: 24px; }
+    .pass { color: #15803D; }
+    .fail { color: #B91C1C; font-weight: 700; }
+    pre { white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>배치 엔진 테스트</h1>
+  <p>이 페이지는 개발용입니다. 가상 학생으로 자동 배치가 조건을 지키는지 검사합니다.</p>
+  <pre id="out">실행 중…</pre>
+  <script type="module">
+    import { createClass, createStudent, enabledSeats, parseSeatId, setAllRows, setColumns, seatId, shuffle, randomInt } from './js/model.js';
+    import { solve, precheck, violations, lastPartners } from './js/solver.js';
+
+    const out = [];
+    let failures = 0;
+    const assert = (cond, msg) => {
+      if (!cond) failures++;
+      out.push(`${cond ? '✔' : '✘'} ${msg}`);
+    };
+
+    function makeClass(n, cols, rows) {
+      const students = Array.from({ length: n }, (_, i) => createStudent(i + 1, `학생${String.fromCharCode(44032 + i)}`));
+      const c = createClass('테스트', students);
+      setColumns(c.layout, cols);
+      setAllRows(c.layout, rows);
+      c.layout.disabledSeats = [];
+      return c;
+    }
+
+    // 결과가 모든 조건을 지키는지 직접 확인
+    function verify(c, a) {
+      const seatOf = new Map(Object.entries(a).map(([s, id]) => [id, s]));
+      if (seatOf.size !== c.students.length) return '모든 학생이 앉지 않음';
+      const enabled = new Set(enabledSeats(c.layout).map((s) => s.id));
+      for (const s of Object.keys(a)) if (!enabled.has(s)) return `없는 자리 ${s}`;
+      c.current = { assignment: a };
+      const v = violations(c);
+      if (v.size) return '조건 위반: ' + [...v.values()].flat().join(', ');
+      return null;
+    }
+
+    function randomRules(c) {
+      const ids = c.students.map((s) => s.id);
+      const pick = () => ids[randomInt(ids.length)];
+      const seats = enabledSeats(c.layout).map((s) => s.id);
+      c.rules.separate = [];
+      for (let i = 0; i < 6; i++) {
+        const a = pick(); const b = pick();
+        if (a !== b) c.rules.separate.push([a, b]);
+      }
+      c.rules.separateNeighbors = Math.random() < 0.5;
+      const fixedStudents = shuffle(ids).slice(0, 2);
+      const fixedSeats = shuffle(seats).slice(0, 2);
+      c.rules.fixed = fixedStudents.map((studentId, i) => ({ studentId, seat: fixedSeats[i] }));
+      c.rules.frontRows = shuffle(ids.filter((id) => !fixedStudents.includes(id))).slice(0, 4)
+        .map((studentId) => ({ studentId, maxRow: 1 + randomInt(2) }));
+      c.rules.avoidLastPartner = true;
+    }
+
+    // 1) 조건 없이 28명 · 3분단 5줄
+    {
+      const c = makeClass(28, 3, 5);
+      const r = solve(c);
+      assert(r.ok && !verify(c, r.assignment), '조건 없이 28명 배치');
+      // 남는 2석은 맨 뒷줄 한 책상
+      const empty = enabledSeats(c.layout).filter((s) => !r.assignment[s.id]);
+      assert(empty.length === 2 && empty.every((s) => s.row === 5) && empty[0].col === empty[1].col, '남는 자리는 맨 뒷줄 책상 하나');
+    }
+
+    // 2) 무작위 조건 300번: 풀리면 조건을 모두 지키고, 1초 안
+    {
+      let solved = 0, bad = 0, slow = 0, maxMs = 0;
+      for (let i = 0; i < 300; i++) {
+        const c = makeClass(28, 4, 4);
+        c.history = [{ date: '2026-12-01', assignment: (() => { const a = {}; shuffle(enabledSeats(c.layout)).slice(0, 28).forEach((s, k) => (a[s.id] = c.students[k].id)); return a; })() }];
+        randomRules(c);
+        const t = performance.now();
+        const r = solve(c);
+        const ms = performance.now() - t;
+        maxMs = Math.max(maxMs, ms);
+        if (r.ok) {
+          solved++;
+          const err = verify(c, r.assignment);
+          if (err) { bad++; out.push('   ' + err); }
+          if (ms > 1000) slow++;
+        }
+      }
+      assert(bad === 0, `무작위 조건 300번 중 ${solved}번 성공, 조건 위반 ${bad}건`);
+      assert(slow === 0, `성공한 배치가 모두 1초 안 (가장 오래 걸린 경우 ${Math.round(maxMs)}ms)`);
+    }
+
+    // 3) 같은 조건이라도 매번 다른 결과
+    {
+      const c = makeClass(28, 4, 4);
+      const seen = new Set();
+      for (let i = 0; i < 20; i++) seen.add(JSON.stringify(solve(c).assignment));
+      assert(seen.size >= 19, `20번 뽑아 서로 다른 결과 ${seen.size}개`);
+    }
+
+    // 4) 만족할 수 없는 조건은 실패하고 이유를 알려 줌
+    {
+      const c = makeClass(8, 1, 4); // 1분단 4줄 = 8석
+      c.rules.frontRows = c.students.slice(0, 3).map((s) => ({ studentId: s.id, maxRow: 1 }));
+      const r = solve(c);
+      assert(!r.ok && r.reasons.some((t) => t.includes('앞쪽 1줄')), '앞쪽 1줄에 3명 → 실패와 이유: ' + (r.reasons || []).join(' / '));
+    }
+    {
+      const c = makeClass(4, 1, 2); // 4석 2책상: A,B,C 서로 분리 → 불가능
+      const [a, b, x] = c.students;
+      c.rules.separate = [[a.id, b.id], [a.id, x.id], [b.id, x.id]];
+      const r = solve(c, { timeLimit: 300 });
+      assert(!r.ok && r.reasons[0].includes('만족하는 배치가 없습니다'), '세 명 서로 분리(책상 2개) → 실패: ' + (r.reasons || []).join(' / '));
+    }
+    {
+      const c = makeClass(4, 1, 2);
+      const [a, b] = c.students;
+      c.rules.fixed = [{ studentId: a.id, seat: 'c1-r1-L' }, { studentId: b.id, seat: 'c1-r1-R' }];
+      c.rules.separate = [[a.id, b.id]];
+      assert(precheck(c).length === 1, '분리할 두 학생이 같은 책상에 고정 → 점검에서 발견');
+    }
+
+    // 5) 지난번 짝 피하기
+    {
+      const c = makeClass(28, 4, 4);
+      const first = solve(c).assignment;
+      c.history = [{ date: '2026-12-01', assignment: first }];
+      const partners = lastPartners(c);
+      let repeat = 0;
+      for (let i = 0; i < 50; i++) {
+        const a = solve(c).assignment;
+        for (const [seat, sid] of Object.entries(a)) {
+          const p = parseSeatId(seat);
+          if (p.side === 'L' && partners.get(sid) && a[seatId(p.col, p.row, 'R')] === partners.get(sid)) repeat++;
+        }
+      }
+      assert(repeat === 0, `지난번 짝과 다시 짝이 된 경우 ${repeat}번 (50번 뽑기)`);
+    }
+
+    out.unshift(failures ? `실패 ${failures}건` : '모두 통과');
+    const el = document.getElementById('out');
+    el.textContent = out.join('\n');
+    el.className = failures ? 'fail' : 'pass';
+    window.testResult = { failures, lines: out };
+  </script>
+</body>
+</html>

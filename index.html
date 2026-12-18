@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>교실 자리 배치</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>교실 자리 배치 <small>미리보기</small></h1>
+    <div class="actions">
+      <button id="gallery" type="button">보석 30종</button>
+      <button id="savePng" type="button">이미지 저장</button>
+      <button id="classroomPreview" type="button" class="primary">🎲 교실 자리 뽑기</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <aside class="panel">
+      <section>
+        <h2>반</h2>
+        <select id="classSelect" aria-label="반 선택"></select>
+        <div class="row-buttons">
+          <button id="addClass" type="button">+ 새 반</button>
+          <button id="renameClass" type="button">이름 바꾸기</button>
+          <button id="deleteClass" type="button" class="danger">삭제</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>학생</h2>
+        <div class="field"><span id="studentSummary"></span></div>
+        <button id="openRoster" type="button" class="wide primary">명단 입력·편집</button>
+      </section>
+
+      <section>
+        <h2>교실 구조</h2>
+        <label class="field">분단 수
+          <select id="columns"></select>
+        </label>
+        <label class="field">모든 분단 줄 수
+          <select id="allRows"><option value="">분단마다 다름</option></select>
+        </label>
+        <div class="field-label">분단별 줄 수</div>
+        <div id="columnRows" class="column-rows"></div>
+        <label class="field">1분단 위치
+          <select id="firstColumnSide">
+            <option value="window">운동장 쪽</option>
+            <option value="hallway">복도 쪽</option>
+          </select>
+        </label>
+        <label class="field">남는 책상
+          <select id="emptyAt">
+            <option value="back">맨 뒷줄부터 비우기</option>
+            <option value="random">아무 곳이나 비우기</option>
+          </select>
+        </label>
+        <div class="row-buttons">
+          <button id="fitLayout" type="button">학생 수에 맞추기</button>
+          <button id="editSeats" type="button" aria-pressed="false">자리 비우기</button>
+        </div>
+        <button id="viewToggle" type="button" class="wide"></button>
+      </section>
+
+      <section>
+        <h2>배치 조건 🔒</h2>
+        <div class="field"><span id="rulesSummary"></span></div>
+        <button id="openRules" type="button" class="wide">조건 입력·편집</button>
+      </section>
+
+      <section>
+        <h2>배치하기</h2>
+        <div class="row-buttons">
+          <button id="autoArrange" type="button" class="primary">🎲 자동 배치</button>
+          <button id="checkRules" type="button">조건 미리 점검</button>
+        </div>
+        <div class="row-buttons">
+          <button id="clearArrange" type="button">모두 비우고 직접 배치</button>
+          <button id="undo" type="button" title="되돌리기 (Ctrl+Z)">↶ 되돌리기</button>
+        </div>
+        <button id="confirmArrange" type="button" class="wide">이 배치 확정 (기록에 저장)</button>
+        <p class="hint">학생을 끌어다 놓으면 자리를 바꿀 수 있습니다.</p>
+        <div id="arrangeResult" class="arrange-result" aria-live="polite" hidden></div>
+      </section>
+
+      <p id="seatInfo" class="seat-info"></p>
+    </aside>
+
+    <div class="board-area">
+      <main id="board" class="board-host" aria-label="교실 배치도"></main>
+      <div id="tray" class="tray" hidden>
+        <span class="tray-title">자리 없는 학생 <b id="trayCount"></b></span>
+        <div id="trayList" class="tray-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 교실 모드 (전자칠판). 조건 관련 내용은 절대 넣지 않음 (D5) -->
+  <div id="stage" class="stage" hidden>
+    <div id="stageBoard" class="board-host"></div>
+
+    <div id="stageIntro" class="stage-intro">
+      <p id="stageClass" class="stage-class"></p>
+      <h1>새 자리를 뽑아 볼까요?</h1>
+      <button id="drawBtn" type="button" class="draw-btn">🎲 자리 뽑기</button>
+      <button id="showCurrent" type="button" class="stage-link">지금 자리 보기</button>
+    </div>
+
+    <div id="countdown" class="countdown" hidden>
+      <span id="countNum" class="count-num"></span>
+    </div>
+
+    <p id="stageMsg" class="stage-msg" hidden></p>
+
+    <div id="stageBar" class="stage-bar" hidden>
+      <button id="redraw" type="button">🔄 다시 뽑기</button>
+      <button id="stageConfirm" type="button">✔ 이 자리로 확정</button>
+      <button id="stageSavePng" type="button">이미지 저장</button>
+    </div>
+
+    <button id="stageExit" type="button" class="stage-exit" title="교실 모드 끝내기">⏏</button>
+  </div>
+
+  <dialog id="gemDialog">
+    <div class="dialog-head">
+      <h2>보석 30종</h2>
+      <button type="button" id="gemClose">닫기</button>
+    </div>
+    <div id="gemGrid" class="gem-grid"></div>
+  </dialog>
+
+  <dialog id="classDialog" class="small">
+    <form method="dialog" id="classForm">
+      <h2 id="classDialogTitle">새 반</h2>
+      <label class="field">반 이름
+        <input id="className" type="text" maxlength="30" placeholder="예: 2학년 3반" required>
+      </label>
+      <p class="hint" id="classDialogHint">반을 만든 뒤 학생 명단을 입력하면, 학생 수에 딱 맞는 자리가 만들어집니다.</p>
+      <div class="row-buttons end">
+        <button type="button" id="classCancel">취소</button>
+        <button type="submit" class="primary">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="rosterDialog" class="roster">
+    <div class="dialog-head">
+      <h2 id="rosterTitle">학생 명단</h2>
+      <button type="button" id="rosterClose">닫기</button>
+    </div>
+
+    <section class="roster-import">
+      <h3>한꺼번에 입력</h3>
+      <p class="hint">한 줄에 한 명씩 <b>번호 이름</b> 또는 <b>이름</b>만 넣으세요. 닉네임은 이름 뒤에 쓰면 됩니다. 나이스·엑셀에서 복사해 그대로 붙여넣어도 됩니다.</p>
+      <textarea id="pasteBox" rows="6" placeholder="1 김하늘&#10;2 이서준 축구왕&#10;3 박지우"></textarea>
+      <div class="row-buttons">
+        <button type="button" id="readPaste" class="primary">붙여넣은 명단 읽기</button>
+        <label class="file-btn">엑셀·CSV 파일 올리기
+          <input type="file" id="rosterFile" accept=".xlsx,.csv,.xls">
+        </label>
+      </div>
+      <div id="importPreview" class="import-preview" hidden>
+        <p id="importMsg" class="import-msg"></p>
+        <ol id="importList" class="import-list"></ol>
+        <div class="row-buttons">
+          <button type="button" id="importReplace" class="primary">이 명단으로 정하기</button>
+          <button type="button" id="importAppend">지금 명단 뒤에 추가</button>
+          <button type="button" id="importCancel">취소</button>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h3>지금 명단 <span id="rosterCount" class="count"></span></h3>
+      <div class="table-wrap">
+        <table class="roster-table">
+          <thead><tr><th>번호</th><th>이름</th><th>닉네임</th><th>보석</th><th></th></tr></thead>
+          <tbody id="rosterBody"></tbody>
+        </table>
+        <p id="rosterEmpty" class="hint empty">아직 학생이 없습니다. 위에서 명단을 붙여넣거나 아래에서 한 명씩 추가하세요.</p>
+      </div>
+      <form id="addStudentForm" class="add-row">
+        <input id="newNumber" class="num" type="number" min="1" max="999" aria-label="새 학생 번호">
+        <input id="newName" type="text" maxlength="20" placeholder="이름" aria-label="새 학생 이름">
+        <input id="newNickname" type="text" maxlength="20" placeholder="닉네임 (선택)" aria-label="새 학생 닉네임">
+        <button type="submit">+ 추가</button>
+      </form>
+      <p id="rosterNote" class="hint warn-text"></p>
+    </section>
+  </dialog>
+
+  <dialog id="rulesDialog" class="rules">
+    <div class="dialog-head">
+      <h2 id="rulesTitle">배치 조건</h2>
+      <button type="button" id="rulesClose">닫기</button>
+    </div>
+    <p class="hint">🔒 조건은 준비 모드에서만 보입니다. 교실 모드와 저장 이미지에는 절대 나타나지 않습니다.</p>
+    <p id="rulesMsg" class="hint warn-text" aria-live="polite"></p>
+
+    <section>
+      <h3>분리 <small>짝(같은 책상)이 되지 않게</small></h3>
+      <ul id="sepList" class="rule-list"></ul>
+      <p id="sepEmpty" class="hint">아직 없습니다.</p>
+      <div class="rule-add">
+        <select id="sepA" aria-label="분리할 학생 1"></select>
+        <span>↔</span>
+        <select id="sepB" aria-label="분리할 학생 2"></select>
+        <button type="button" id="sepAdd">추가</button>
+      </div>
+      <label class="check"><input type="checkbox" id="sepNeighbors"> 앞·뒤·옆 책상까지 떨어뜨리기 (대각선 제외)</label>
+    </section>
+
+    <section>
+      <h3>자리 고정</h3>
+      <ul id="fixList" class="rule-list"></ul>
+      <p id="fixEmpty" class="hint">아직 없습니다.</p>
+      <div class="rule-add">
+        <select id="fixStudent" aria-label="고정할 학생"></select>
+        <span>→</span>
+        <select id="fixSeat" aria-label="고정할 자리"></select>
+        <button type="button" id="fixAdd">추가</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>앞쪽 N줄 안에 <small>칠판 쪽 첫 줄부터 N번째 줄까지</small></h3>
+      <ul id="frontList" class="rule-list"></ul>
+      <p id="frontEmpty" class="hint">아직 없습니다.</p>
+      <div class="rule-add">
+        <select id="frontStudent" aria-label="앞자리 학생"></select>
+        <span>→ 앞쪽</span>
+        <select id="frontRowsN" aria-label="몇 줄 안"></select>
+        <button type="button" id="frontAdd">추가</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>지난번 짝 피하기</h3>
+      <label class="check"><input type="checkbox" id="avoidLast"> 직전 기록의 짝과 다시 짝이 되지 않게</label>
+      <p id="lastInfo" class="hint"></p>
+    </section>
+  </dialog>
+
+  <dialog id="gemPicker">
+    <div class="dialog-head">
+      <h2 id="gemPickerTitle">보석 고르기</h2>
+      <button type="button" id="gemPickerClose">닫기</button>
+    </div>
+    <p class="hint">다른 학생의 보석을 고르면 두 학생의 보석이 서로 바뀝니다.</p>
+    <div id="gemPickerGrid" class="gem-grid"></div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
