@@ -150,7 +150,7 @@ function render() {
   if (!c.students.length && !editing) {
     const hint = document.createElement('div');
     hint.className = 'board-empty';
-    hint.innerHTML = '<p>① 학생 명단을 먼저 입력해 주세요.</p><button type="button" class="primary" data-open-roster>명단 입력하기</button>';
+    hint.innerHTML = '<p>학생 명단을 먼저 입력해 주세요.</p><button type="button" class="primary" data-open-roster>명단 입력하기</button>';
     $('board').append(hint);
   }
 }
