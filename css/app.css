@@ -286,6 +286,11 @@ button.active {
   border-radius: 999px;
 }
 
+/* 명단 창 뒤 배경 그림 (창이 그림을 가리므로 살짝 흐리게) */
+.roster-bg { z-index: 40; }
+.roster-bg .cover-scene { width: min(100%, calc((100vh - 48px) * 1200 / 630)); cursor: default; }
+#rosterDialog::backdrop { background: rgba(120, 72, 24, 0.18); }
+
 /* ── 명단 화면 ── */
 dialog.roster { width: min(760px, 94vw); }
 

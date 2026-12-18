@@ -546,3 +546,13 @@ function closeCover() {
 $('coverStart').addEventListener('click', closeCover);
 $('coverScene').addEventListener('click', closeCover);
 $('coverStart').focus();
+
+// 명단 창이 열려 있는 동안 뒤 배경을 교실 그림으로 덮음 (배치도의 학생 이름이 비치지 않게)
+$('rosterBgScene').innerHTML = classroomScene({
+  p: 'rb',
+  board: chalk('교실 자리 뽑기', 170, 108, '#F7FBF6', 'letter-spacing="6"')
+    + chalk('학생들 이름을 입력하세요', 285, 58, '#FDE68A'),
+});
+const syncRosterBg = () => { $('rosterBg').hidden = !$('rosterDialog').open; };
+new MutationObserver(syncRosterBg).observe($('rosterDialog'), { attributes: true, attributeFilter: ['open'] });
+syncRosterBg();
