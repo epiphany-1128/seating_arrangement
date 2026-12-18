@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>오픈그래프 이미지 원본 (1200×630)</title>
+  <!--
+    링크 미리보기용 이미지(og-image.png)의 원본입니다. 앱 화면에는 쓰이지 않습니다.
+    고친 뒤 다시 만들기: 이 페이지를 1200×630 창에서 열어 화면을 캡처해 og-image.png로 저장
+    (예: msedge --headless --window-size=1200,630 --screenshot=og-image.png http://localhost:5173/og-image.html)
+  -->
+  <style>
+    html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #FCEEDD; }
+    svg { display: block; }
+  </style>
+</head>
+<body>
+  <svg id="og" width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg"></svg>
+  <script type="module">
+    import { gemDefs, gemUse } from './js/gems.js';
+
+    const FONT = "'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+    // 책상 4개(2인용) 위에 놓일 보석 8개
+    const gems = ['red-heart', 'blue-round', 'yellow-star', 'green-square', 'purple-hexagon', 'aqua-heart', 'pink-drop', 'teal-star'];
+
+    // 2인용 책상 하나: 나무 상판 + 다리, 위에 학생 보석 두 개와 이름표 "?"
+    function desk(x, pair, i) {
+      const w = 236;
+      const topY = 520;
+      const out = [];
+      // 바닥 그림자
+      out.push(`<ellipse cx="${x + w / 2}" cy="${topY + 100}" rx="${w / 2 + 6}" ry="12" fill="#C99B6A" opacity=".35"/>`);
+      // 다리
+      for (const lx of [x + 16, x + w - 26]) out.push(`<rect x="${lx}" y="${topY + 20}" width="10" height="82" rx="3" fill="#6B4A2E"/>`);
+      // 상판 (윗면 + 앞면)
+      out.push(`<rect x="${x - 6}" y="${topY - 8}" width="${w + 12}" height="18" rx="5" fill="#C98B4A"/>`);
+      out.push(`<rect x="${x}" y="${topY + 10}" width="${w}" height="22" rx="3" fill="#8F5A2B"/>`);
+      // 보석 두 개 (앱 배치도와 같은 흰 원 + 은테)
+      pair.forEach((id, k) => {
+        const cx = x + 62 + k * 112;
+        const cy = topY - 56;
+        out.push(`<circle cx="${cx}" cy="${cy}" r="47" fill="#FFFFFF" stroke="url(#silver)" stroke-width="5"/>`);
+        out.push(gemUse('og', id, cx - 36, cy - 36, 72));
+        // 이름표: 누가 앉을지 아직 모름
+        out.push(`<rect x="${cx - 26}" y="${cy + 34}" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="3"/>`);
+        out.push(`<text x="${cx}" y="${cy + 57}" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="800" fill="#1E3A8A">?</text>`);
+      });
+      return out.join('');
+    }
+
+    // 벽시계
+    function clock(cx, cy, r) {
+      const ticks = Array.from({ length: 12 }, (_, i) => {
+        const a = (i / 12) * Math.PI * 2;
+        const r1 = r - 12, r2 = r - (i % 3 ? 18 : 24);
+        return `<line x1="${cx + Math.sin(a) * r1}" y1="${cy - Math.cos(a) * r1}" x2="${cx + Math.sin(a) * r2}" y2="${cy - Math.cos(a) * r2}" stroke="#334155" stroke-width="${i % 3 ? 2 : 4}" stroke-linecap="round"/>`;
+      }).join('');
+      return `<g>
+        <circle cx="${cx}" cy="${cy + 4}" r="${r + 2}" fill="#000" opacity=".08"/>
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="#E53935"/>
+        <circle cx="${cx}" cy="${cy}" r="${r - 9}" fill="#FFFFFF"/>
+        ${ticks}
+        <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - r * 0.55}" stroke="#1E3A8A" stroke-width="6" stroke-linecap="round"/>
+        <line x1="${cx}" y1="${cy}" x2="${cx + r * 0.42}" y2="${cy + r * 0.12}" stroke="#1E3A8A" stroke-width="6" stroke-linecap="round"/>
+        <circle cx="${cx}" cy="${cy}" r="6" fill="#1E3A8A"/>
+      </g>`;
+    }
+
+    // 게시판 메모 (살짝 기울어진 종이 + 압정)
+    function note(x, y, w, h, rot, color, inner) {
+      return `<g transform="rotate(${rot} ${x + w / 2} ${y + h / 2})">
+        <rect x="${x + 3}" y="${y + 5}" width="${w}" height="${h}" fill="#000" opacity=".08"/>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${color}"/>
+        ${inner}
+        <circle cx="${x + w / 2}" cy="${y + 8}" r="6" fill="#43A047"/>
+      </g>`;
+    }
+
+    // 자리표 메모: 작은 칸들
+    const seatChart = Array.from({ length: 12 }, (_, i) => {
+      const c = i % 4, r = Math.floor(i / 4);
+      return `<rect x="${1056 + c * 24}" y="${255 + r * 22}" width="18" height="15" rx="3" fill="${i === 5 ? '#F59E0B' : '#93C5FD'}"/>`;
+    }).join('');
+
+    document.getElementById('og').innerHTML = `
+      <defs>
+        ${gemDefs('og', [...gems, 'clear-star'])}
+        <linearGradient id="silver" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#F1F3F6"/><stop offset=".5" stop-color="#B9C0CA"/><stop offset="1" stop-color="#8E96A3"/>
+        </linearGradient>
+        <radialGradient id="wall" cx="50%" cy="25%" r="80%">
+          <stop offset="0" stop-color="#FFF7EC"/><stop offset="1" stop-color="#F9E4CC"/>
+        </radialGradient>
+        <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#237A4F"/><stop offset="1" stop-color="#145C38"/>
+        </linearGradient>
+      </defs>
+
+      <!-- 벽과 바닥 -->
+      <rect width="1200" height="630" fill="url(#wall)"/>
+      <circle cx="40" cy="-40" r="260" fill="#FFFFFF" opacity=".35"/>
+      <rect y="430" width="1200" height="200" fill="#F2D6B3"/>
+      <rect y="426" width="1200" height="8" fill="#E7C49A"/>
+
+      ${clock(118, 118, 62)}
+      ${note(60, 230, 110, 92, -8, '#FFF59D', gemUse('og', 'clear-star', 82, 248, 64))}
+      ${note(1040, 70, 112, 132, 4, '#FFFFFF', `
+        <rect x="1052" y="92" width="88" height="10" rx="3" fill="#F87171"/>
+        <rect x="1052" y="110" width="70" height="8" rx="3" fill="#CBD5E1"/>
+        <rect x="1052" y="126" width="80" height="8" rx="3" fill="#CBD5E1"/>
+        <rect x="1052" y="142" width="60" height="8" rx="3" fill="#CBD5E1"/>
+        <rect x="1052" y="158" width="76" height="8" rx="3" fill="#CBD5E1"/>`)}
+      ${note(1040, 232, 112, 100, -3, '#E0F2FE', seatChart)}
+
+      <!-- 칠판 -->
+      <rect x="204" y="32" width="792" height="356" rx="10" fill="#000" opacity=".12" transform="translate(6 8)"/>
+      <rect x="204" y="32" width="792" height="356" rx="10" fill="#A0692E"/>
+      <rect x="222" y="50" width="756" height="320" rx="4" fill="url(#board)"/>
+      <path d="M222 50 H978 V128 C760 200 420 210 222 160 Z" fill="#FFFFFF" opacity=".06"/>
+      <rect x="196" y="380" width="808" height="16" rx="4" fill="#8A5A26"/>
+      <rect x="300" y="372" width="46" height="9" rx="4" fill="#F8FAFC"/>
+      <rect x="360" y="373" width="30" height="8" rx="4" fill="#FDE68A"/>
+
+      <!-- 칠판 글씨 -->
+      <text x="600" y="172" text-anchor="middle" font-family="${FONT}" font-size="96" font-weight="900" fill="#F7FBF6" letter-spacing="4">교실 자리 배치</text>
+      <text x="600" y="240" text-anchor="middle" font-family="${FONT}" font-size="36" font-weight="700" fill="#CDE9D6">조건은 비밀, 자리는 공정하게</text>
+      <g font-family="${FONT}" font-weight="900" text-anchor="middle">
+        <text x="433" y="322" font-size="44" fill="#FDE68A">3</text>
+        <text x="468" y="322" font-size="34" fill="#FDE68A" opacity=".7">·</text>
+        <text x="503" y="322" font-size="44" fill="#FDE68A">2</text>
+        <text x="538" y="322" font-size="34" fill="#FDE68A" opacity=".7">·</text>
+        <text x="573" y="322" font-size="44" fill="#FDE68A">1</text>
+        <text x="612" y="320" font-size="34" font-weight="800" fill="#F7FBF6" text-anchor="start">자리 뽑기!</text>
+      </g>
+
+      <!-- 책상과 보석 -->
+      ${[0, 1, 2, 3].map((i) => desk(46 + i * 292, gems.slice(i * 2, i * 2 + 2), i)).join('')}
+    `;
+    document.body.dataset.ready = '1';
+  </script>
+</body>
+</html>
