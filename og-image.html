@@ -8,6 +8,10 @@
     고친 뒤 다시 만들기: 이 페이지를 1200×630 창에서 열어 화면을 캡처해 og-image.png로 저장
     (예: msedge --headless --window-size=1200,630 --screenshot=og-image.png http://localhost:5173/og-image.html)
   -->
+  <!-- 귀여운 글씨체: 주아체 (Google Fonts, SIL Open Font License) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=block">
   <style>
     html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #FCEEDD; }
     svg { display: block; }
@@ -18,7 +22,9 @@
   <script type="module">
     import { gemDefs, gemUse } from './js/gems.js';
 
-    const FONT = "'Pretendard', 'Malgun Gothic', 'Apple SD Gothic Neo', sans-serif";
+    const FONT = "'Jua', 'Malgun Gothic', sans-serif";
+    // 주아체를 다 받은 뒤에 그려야 캡처한 이미지에 귀여운 글씨가 들어감
+    await document.fonts.load("96px Jua", '교실 자리 뽑기 누구랑 짝이 될까? 3·2·1 !');
     // 책상 4개(2인용) 위에 놓일 보석 8개
     const gems = ['red-heart', 'blue-round', 'yellow-star', 'green-square', 'purple-hexagon', 'aqua-heart', 'pink-drop', 'teal-star'];
 
@@ -42,7 +48,7 @@
         out.push(gemUse('og', id, cx - 36, cy - 36, 72));
         // 이름표: 누가 앉을지 아직 모름
         out.push(`<rect x="${cx - 26}" y="${cy + 34}" width="52" height="30" rx="9" fill="#FFFFFF" stroke="#1E3A8A" stroke-width="3"/>`);
-        out.push(`<text x="${cx}" y="${cy + 57}" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="800" fill="#1E3A8A">?</text>`);
+        out.push(`<text x="${cx}" y="${cy + 57}" text-anchor="middle" font-family="${FONT}" font-size="22" font-weight="400" fill="#1E3A8A">?</text>`);
       });
       return out.join('');
     }
@@ -121,15 +127,15 @@
       <rect x="360" y="373" width="30" height="8" rx="4" fill="#FDE68A"/>
 
       <!-- 칠판 글씨 -->
-      <text x="600" y="172" text-anchor="middle" font-family="${FONT}" font-size="96" font-weight="900" fill="#F7FBF6" letter-spacing="4">교실 자리 뽑기</text>
-      <text x="600" y="240" text-anchor="middle" font-family="${FONT}" font-size="36" font-weight="700" fill="#CDE9D6">누구랑 짝이 될까?</text>
-      <g font-family="${FONT}" font-weight="900" text-anchor="middle">
+      <text x="600" y="172" text-anchor="middle" font-family="${FONT}" font-size="108" font-weight="400" fill="#F7FBF6" letter-spacing="6">교실 자리 뽑기</text>
+      <text x="600" y="240" text-anchor="middle" font-family="${FONT}" font-size="42" font-weight="400" fill="#CDE9D6">누구랑 짝이 될까?</text>
+      <g font-family="${FONT}" font-weight="400" text-anchor="middle">
         <text x="433" y="322" font-size="44" fill="#FDE68A">3</text>
         <text x="468" y="322" font-size="34" fill="#FDE68A" opacity=".7">·</text>
         <text x="503" y="322" font-size="44" fill="#FDE68A">2</text>
         <text x="538" y="322" font-size="34" fill="#FDE68A" opacity=".7">·</text>
         <text x="573" y="322" font-size="44" fill="#FDE68A">1</text>
-        <text x="612" y="320" font-size="34" font-weight="800" fill="#F7FBF6" text-anchor="start">자리 뽑기!</text>
+        <text x="612" y="320" font-size="34" font-weight="400" fill="#F7FBF6" text-anchor="start">자리 뽑기!</text>
       </g>
 
       <!-- 책상과 보석 -->
